@@ -12,7 +12,8 @@ class ADBMusicPlayer:
         return {
             "required": {
                 "audio": ("AUDIO",),
-                "filename_prefix": ("STRING", {"default": "audio/ComfyUI"}),
+                "directory": ("STRING", {"default": "audio"}),
+                "filename_prefix": ("STRING", {"default": "ComfyUI"}),
                 "format": (["flac", "mp3", "opus"], {"default": "flac"}),
                 "quality": (["V0", "64k", "96k", "128k", "192k", "320k"], {"default": "128k"}),
             },
@@ -81,17 +82,19 @@ class ADBMusicPlayer:
         with open(workflow_path, "w", encoding="utf-8") as workflow_file:
             json.dump(workflow, workflow_file, indent=2)
 
-    def save_audio(self, audio, filename_prefix, format, quality, prompt=None, extra_pnginfo=None):
+    def save_audio(self, audio, directory, filename_prefix, format, quality, prompt=None, extra_pnginfo=None):
         if audio is None:
             raise ValueError("ADBMusicPlayer: input audio is None.")
         if format not in {"flac", "mp3", "opus"}:
             raise ValueError(f"Unsupported audio format: {format!r}")
-
-        if filename_prefix.strip().rstrip("/\\") == "audio":
-            filename_prefix = "audio/ComfyUI"
+        filename_prefix = filename_prefix.strip()
+        if not filename_prefix:
+            raise ValueError("ADBMusicPlayer: filename prefix cannot be empty.")
+        if "/" in filename_prefix or "\\" in filename_prefix:
+            raise ValueError("ADBMusicPlayer: filename prefix cannot contain '/'.")
 
         output_directory, filename, counter, subfolder, _ = folder_paths.get_save_image_path(
-            filename_prefix, folder_paths.get_output_directory()
+            os.path.join(directory, filename_prefix), folder_paths.get_output_directory()
         )
         metadata = {}
         if prompt is not None:

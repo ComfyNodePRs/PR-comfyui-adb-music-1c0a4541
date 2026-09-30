@@ -167,6 +167,18 @@ app.registerExtension({
         filterInput.style.cssText = "box-sizing:border-box;min-height:24px;padding:2px 4px;width:100%";
         container.append(filterInput);
 
+        for (const [name, label] of [
+            ["directory", "Directory"],
+            ["filename_prefix", "File name prefix"],
+            ["format", "Format"],
+            ["quality", "Quality"],
+        ]) {
+            const inputWidget = node.widgets.find((item) => item.name === name);
+            if (inputWidget) {
+                inputWidget.label = label;
+            }
+        }
+
         const list = document.createElement("div");
         list.style.cssText = `box-sizing:border-box;display:flex;flex-direction:column;gap:2px;height:${LIST_HEIGHT}px;min-height:0;overflow-y:auto;padding:2px 0`;
         container.append(list);
@@ -437,10 +449,11 @@ app.registerExtension({
 
             refreshInProgress = true;
             try {
-                const filenamePrefix = node.widgets.find((item) => item.name === "filename_prefix")?.value || "audio/ComfyUI";
-                const separatorIndex = Math.max(filenamePrefix.lastIndexOf("/"), filenamePrefix.lastIndexOf("\\"));
-                let directory = separatorIndex >= 0 ? filenamePrefix.slice(0, separatorIndex) : "output/audio";
-                directory = directory.replaceAll("\\", "/");
+                let directory = node.widgets.find((item) => item.name === "directory")?.value || "audio";
+                directory = directory.replaceAll("\\", "/").replace(/\/+$/, "");
+                if (!directory) {
+                    directory = "output";
+                }
                 if (directory === "audio" || directory.startsWith("audio/")) {
                     directory = `output/${directory}`;
                 }
@@ -464,6 +477,16 @@ app.registerExtension({
 
         filterInput.addEventListener("input", renderFilteredFiles);
         refreshButton.addEventListener("click", refresh);
+        const filenamePrefixWidget = node.widgets.find((item) => item.name === "filename_prefix");
+        if (filenamePrefixWidget) {
+            const originalCallback = filenamePrefixWidget.callback;
+            filenamePrefixWidget.callback = (value) => {
+                originalCallback?.(value);
+                filterInput.value = value;
+                renderFilteredFiles();
+            };
+            filterInput.value = filenamePrefixWidget.value || "";
+        }
         const refreshInterval = setInterval(refresh, 2000);
         const originalOnRemoved = node.onRemoved;
         node.onRemoved = function () {
