@@ -203,7 +203,7 @@ app.registerExtension({
         }
 
         function resizeNode() {
-            const width = Math.max(node.size[0], 240);
+            const width = Math.max(node.size[0], 550);
             node.setSize([width, Math.max(node.size[1], node.computeSize()[1])]);
         }
 

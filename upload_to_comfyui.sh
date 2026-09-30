@@ -55,5 +55,5 @@ rsync -av --no-owner --no-group -e "ssh -p $REMOTE_PORT -i $SSH_KEY" \
   "$REMOTE_HOST:$REMOTE_NODE_DIR/"
 
 printf 'Uploaded ComfyUI node to %s:%s\n' "$REMOTE_HOST" "$REMOTE_NODE_DIR"
-"${SSH[@]}" "$REMOTE_HOST" "$REMOTE_RESTART_COMMAND"
+# "${SSH[@]}" "$REMOTE_HOST" "$REMOTE_RESTART_COMMAND"
 printf 'Restarted ComfyUI on %s\n' "$REMOTE_HOST"
