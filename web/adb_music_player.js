@@ -134,6 +134,23 @@ app.registerExtension({
             return;
         }
 
+        if (!node.widgets?.some((item) => item.name === "directory")) {
+            const audioWidgetIndex = node.widgets?.findIndex((item) => item.name === "audio") ?? -1;
+            const directoryWidget = node.addWidget("text", "directory", "audio", () => {});
+            directoryWidget.label = "Directory";
+            if (audioWidgetIndex >= 0) {
+                node.widgets.splice(node.widgets.indexOf(directoryWidget), 1);
+                node.widgets.splice(audioWidgetIndex, 0, directoryWidget);
+            }
+        }
+        const widgetOrder = ["directory", "filename_prefix", "format", "quality"];
+        const orderedWidgets = widgetOrder
+            .map((name) => node.widgets?.find((item) => item.name === name))
+            .filter(Boolean);
+        const orderedWidgetSet = new Set(orderedWidgets);
+        const remainingWidgets = node.widgets?.filter((item) => !orderedWidgetSet.has(item)) || [];
+        node.widgets.splice(0, node.widgets.length, ...orderedWidgets, ...remainingWidgets);
+
         const container = document.createElement("div");
         container.style.cssText = [
             "box-sizing: border-box",

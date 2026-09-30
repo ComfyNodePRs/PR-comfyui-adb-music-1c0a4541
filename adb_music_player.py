@@ -11,11 +11,11 @@ class ADBMusicPlayer:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "audio": ("AUDIO",),
                 "directory": ("STRING", {"default": "audio"}),
                 "filename_prefix": ("STRING", {"default": "ComfyUI"}),
                 "format": (["flac", "mp3", "opus"], {"default": "flac"}),
                 "quality": (["V0", "64k", "96k", "128k", "192k", "320k"], {"default": "128k"}),
+                "audio": ("AUDIO",),
             },
             "hidden": {
                 "prompt": "PROMPT",
