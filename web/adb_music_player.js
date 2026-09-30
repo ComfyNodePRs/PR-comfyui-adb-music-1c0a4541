@@ -428,7 +428,7 @@ app.registerExtension({
                 if (directory === "audio" || directory.startsWith("audio/")) {
                     directory = `output/${directory}`;
                 }
-                const response = await fetch(`${LIST_URL}?directory=${encodeURIComponent(directory)}`, { cache: "no-store", headers: apiHeaders() });
+                const response = await fetch(`${LIST_URL}?directory=${encodeURIComponent(directory)}&order=desc`, { cache: "no-store", headers: apiHeaders() });
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}`);
                 }

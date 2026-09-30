@@ -184,6 +184,9 @@ def write_metadata(audio_path, metadata):
 async def list_audio_files(request):
     require_api_token(request)
     audio_directory = resolve_audio_directory(request.query.get("directory", "output/audio"))
+    order = request.query.get("order", "asc").lower()
+    if order not in {"asc", "desc"}:
+        raise web.HTTPBadRequest(text="Order must be 'asc' or 'desc'")
     files = []
 
     for directory, _, filenames in os.walk(audio_directory):
@@ -208,7 +211,7 @@ async def list_audio_files(request):
                     "downloaded": bool(metadata.get("downloaded", False)),
                 }))
 
-    files.sort(key=lambda item: item[0])
+    files.sort(key=lambda item: item[0], reverse=order == "desc")
     return web.json_response([file for _, file in files])
 
 
