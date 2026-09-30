@@ -77,18 +77,29 @@ function tintedColor(color) {
 }
 
 function adbStudioWorkflowToken() {
-    const match = window.location.hash.match(/(?:^#|&)adb-music-player-token=([^&]*)/);
-    if (!match) {
-        return "";
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const queryParams = new URLSearchParams(window.location.search);
+    const encodedToken = hashParams.get("adb-music-player-token") || queryParams.get("adb-music-player-token");
+    if (encodedToken) {
+        return encodedToken;
     }
-    try {
-        return decodeURIComponent(match[1]);
-    } catch (_) {
-        return "";
-    }
+    return "";
 }
 
 let apiToken = "";
+const authenticationReady = fetch("/adb-music-player/auth", {
+    credentials: "same-origin",
+    headers: (() => {
+        const token = adbStudioWorkflowToken();
+        return token ? { Authorization: `Bearer ${token}` } : {};
+    })(),
+}).then((response) => {
+    if (!response.ok) {
+        return response.text().then((message) => {
+            throw new Error(`Authentication HTTP ${response.status}: ${message}`);
+        });
+    }
+});
 
 function apiHeaders(contentType) {
     const headers = {};
@@ -100,6 +111,11 @@ function apiHeaders(contentType) {
         headers["Content-Type"] = contentType;
     }
     return headers;
+}
+
+async function authenticatedFetch(url, options = {}) {
+    await authenticationReady;
+    return fetch(url, {...options, credentials: "same-origin" });
 }
 
 app.registerExtension({
@@ -219,7 +235,7 @@ app.registerExtension({
             currentFilePath = file.path;
             pendingSeekFraction = Number.isFinite(startFraction) ? startFraction : undefined;
             try {
-                const response = await fetch(audioUrl(file.path), { headers: apiHeaders() });
+                const response = await authenticatedFetch(audioUrl(file.path), { headers: apiHeaders() });
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}`);
                 }
@@ -291,7 +307,7 @@ app.registerExtension({
                         colorButton.style.background = file.color;
                         colorButton.style.borderColor = file.color;
                         try {
-                            const response = await fetch(`${METADATA_URL}?path=${encodeURIComponent(file.path)}`, {
+                            const response = await authenticatedFetch(`${METADATA_URL}?path=${encodeURIComponent(file.path)}`, {
                                 method: "POST",
                                 headers: apiHeaders("application/json"),
                                 body: JSON.stringify({ color: file.color }),
@@ -327,7 +343,7 @@ app.registerExtension({
                 label.addEventListener("click", async (event) => {
                     event.preventDefault();
                     try {
-                        const response = await fetch(downloadUrl(file.path), { headers: apiHeaders() });
+                        const response = await authenticatedFetch(downloadUrl(file.path), { headers: apiHeaders() });
                         if (!response.ok) {
                             throw new Error(`HTTP ${response.status}`);
                         }
@@ -428,7 +444,7 @@ app.registerExtension({
                 if (directory === "audio" || directory.startsWith("audio/")) {
                     directory = `output/${directory}`;
                 }
-                const response = await fetch(`${LIST_URL}?directory=${encodeURIComponent(directory)}&order=desc`, { cache: "no-store", headers: apiHeaders() });
+                const response = await authenticatedFetch(`${LIST_URL}?directory=${encodeURIComponent(directory)}&order=desc`, { cache: "no-store", headers: apiHeaders() });
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}`);
                 }
@@ -487,7 +503,7 @@ async function loadAdbStudioWorkflow(attempt = 0, token = adbStudioWorkflowToken
     apiToken = token;
     try {
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
-        const response = await fetch(WORKFLOW_URL, { headers });
+        const response = await authenticatedFetch(WORKFLOW_URL, { headers });
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }

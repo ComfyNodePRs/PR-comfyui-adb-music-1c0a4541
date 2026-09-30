@@ -18,6 +18,9 @@ Every API endpoint requires a Bearer token. Set
 send `Authorization: Bearer <token>` with every request. The editor reads the
 token from the URL hash when opened by Adb Studio and applies it to its list,
 playback, download, and color requests as well as workflow reads.
+When the editor is opened directly, it creates an HttpOnly same-origin session
+from the configured server environment, so no token needs to be placed in the
+URL. Existing Bearer-token URLs remain supported for Adb Studio workflows.
 Audio paths accepted by the plugin are restricted to ComfyUI's `output/`
 directory.
 
@@ -43,22 +46,15 @@ variable. You can verify it from the Pod terminal with:
 echo "$ADB_MUSIC_PLAYER_API_TOKEN"
 ```
 
-Alternatively, create a `.env` file in this plugin directory:
-
-```text
-ADB_MUSIC_PLAYER_API_TOKEN=your-long-random-token
-```
-
-The plugin reads this file when ComfyUI loads it. A process environment variable takes precedence over the `.env` file. Keep `.env` private and do not commit it.
-
 To open an Adb Studio workflow, append the token in the URL hash:
 
 ```text
 https://YOUR-RUNPOD-COMFYUI-URL/?adb-music-player=open-workflow#adb-music-player-token=YOUR_TOKEN
 ```
 
-The token must be in the URL hash, not the query string. The browser sends it
-to ComfyUI as `Authorization: Bearer YOUR_TOKEN`.
+The token may be in the URL hash or query string. The browser sends it to
+ComfyUI as `Authorization: Bearer YOUR_TOKEN`; it is not sent as a URL
+parameter to the API.
 
 Audio colors and download state are persisted in a sidecar file next to each audio file, named `<audio-file>.adb-music-player.json`. These metadata files are ignored by the audio list.
 Each sidecar also stores the audio file's modification time and size; metadata is discarded automatically when the audio file changes.

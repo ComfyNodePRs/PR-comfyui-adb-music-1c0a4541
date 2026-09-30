@@ -22,31 +22,10 @@ REFERENCE_AUDIO_EXTENSIONS = {".aac", ".aiff", ".flac", ".m4a", ".mp3", ".oga", 
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".ogg", ".oga", ".flac", ".m4a", ".aac", ".opus"}
 WORKFLOW_SUFFIX = ".workflow.json"
 API_TOKEN_ENVIRONMENT_VARIABLE = "ADB_MUSIC_PLAYER_API_TOKEN"
-PLUGIN_ENVIRONMENT_FILE = os.path.join(os.path.dirname(__file__), ".env")
-
-
-def load_plugin_environment():
-    if API_TOKEN_ENVIRONMENT_VARIABLE in os.environ:
-        return
-    try:
-        with open(PLUGIN_ENVIRONMENT_FILE, encoding="utf-8") as environment_file:
-            for line in environment_file:
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                name, value = line.split("=", 1)
-                if name.strip() != API_TOKEN_ENVIRONMENT_VARIABLE:
-                    continue
-                value = value.strip()
-                if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
-                    value = value[1:-1]
-                os.environ[API_TOKEN_ENVIRONMENT_VARIABLE] = value
-                return
-    except OSError:
-        return
-
-
-load_plugin_environment()
+API_TOKEN_COOKIE = "adb_music_player_session"
+print(
+    f"[ADB Music Player] ComfyUI environment token {'configured' if os.environ.get(API_TOKEN_ENVIRONMENT_VARIABLE, '').strip() else 'not configured'}"
+)
 
 
 def temporary_workflow_path():
@@ -105,6 +84,8 @@ def require_api_token(request):
     authorization = request.headers.get("Authorization", "")
     scheme, separator, provided_token = authorization.partition(" ")
     token = provided_token.strip() if separator and scheme.lower() == "bearer" else ""
+    if not token:
+        token = request.cookies.get(API_TOKEN_COOKIE, "").strip()
     if not configured_token or not hmac.compare_digest(token, configured_token):
         raise web.HTTPUnauthorized(
             text=f"Set {API_TOKEN_ENVIRONMENT_VARIABLE} and provide it as a Bearer token",
@@ -130,6 +111,23 @@ def audio_checksum(audio_path):
         for chunk in iter(lambda: audio_file.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+@PromptServer.instance.routes.get("/adb-music-player/auth")
+async def establish_auth_session(request):
+    configured_token = os.environ.get(API_TOKEN_ENVIRONMENT_VARIABLE, "").strip()
+    if not configured_token:
+        raise web.HTTPUnauthorized(text=f"ComfyUI process environment is missing {API_TOKEN_ENVIRONMENT_VARIABLE}")
+    response = web.json_response({"authenticated": True})
+    response.set_cookie(
+        API_TOKEN_COOKIE,
+        configured_token,
+        httponly=True,
+        samesite="Lax",
+        secure=request.secure,
+        max_age=86400,
+    )
+    return response
 
 
 def reference_audio_path(checksum, extension):
